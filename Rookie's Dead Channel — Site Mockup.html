@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROOKIE'S DEAD CHANNEL</title>
+<style>
+  :root{
+    --bg:#0b0c0b;
+    --bg-2:#101210;
+    --ink:#e8e2d4;
+    --ink-dim:#8d8778;
+    --amber:#e0a33c;
+    --amber-dim:#7a5a1e;
+    --red:#b5342b;
+    --rule:#242620;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+    --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+  }
+
+  *{box-sizing:border-box}
+
+  html,body{margin:0;padding:0}
+
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--serif);
+    line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+
+  /* ---------- scanline / dust texture ---------- */
+  body::before{
+    content:"";
+    position:fixed;inset:0;
+    pointer-events:none;z-index:9999;
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        rgba(255,255,255,0.028) 0px,
+        rgba(255,255,255,0.028) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+    mix-blend-mode:overlay;
+    opacity:.7;
+  }
+  body::after{
+    content:"";
+    position:fixed;inset:0;
+    pointer-events:none;z-index:9998;
+    background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%);
+  }
+
+  /* ---------- boot screen ---------- */
+  #boot{
+    position:fixed;inset:0;z-index:10000;
+    background:#000;
+    color:var(--amber);
+    font-family:var(--mono);
+    font-size:13px;
+    padding:2.5rem;
+    overflow:hidden;
+    cursor:pointer;
+  }
+  #boot pre{
+    margin:0 0 .35rem 0;
+    white-space:pre-wrap;
+    line-height:1.5;
+  }
+  #boot .b-dim{color:var(--amber-dim)}
+  #boot .b-red{color:var(--red)}
+  #boot .skip{
+    position:absolute;bottom:1.5rem;right:2rem;
+    color:var(--amber-dim);
+    font-size:11px;
+  }
+  .blink::after{content:"_";animation:blink 1s steps(1) infinite}
+  @keyframes blink{0%,50%{opacity:1}50.01%,100%{opacity:0}}
+
+  #boot.done{display:none}
+
+  /* ---------- header ---------- */
+  header.site{
+    border-bottom:1px solid var(--rule);
+    background:linear-gradient(180deg,#000 0%, var(--bg-2) 100%);
+    position:relative;
+  }
+  header.site::before{
+    content:"";
+    position:absolute;inset:0;
+    background:repeating-linear-gradient(to bottom, rgba(255,255,255,.03) 0 1px, transparent 1px 2px);
+    pointer-events:none;
+  }
+  .wrap{
+    max-width:860px;
+    margin:0 auto;
+    padding:0 1.25rem;
+  }
+  .masthead{
+    padding:2.5rem 0 1.5rem;
+    position:relative;
+  }
+  .masthead h1{
+    margin:0;
+    font-family:var(--mono);
+    font-size:clamp(1.5rem,5vw,2.5rem);
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    font-weight:700;
+    color:var(--amber);
+    line-height:1.1;
+  }
+  .masthead h1 .dead{color:var(--red)}
+  .tagline{
+    margin:.75rem 0 0;
+    font-family:var(--mono);
+    font-size:.72rem;
+    letter-spacing:.05em;
+    color:var(--ink-dim);
+    max-width:38ch;
+  }
+  .tagline .warn{color:var(--red)}
+
+  nav.site-nav{
+    border-top:1px solid var(--rule);
+    border-bottom:1px solid var(--rule);
+    background:#0e100e;
+    position:sticky;top:0;z-index:50;
+  }
+  nav.site-nav ul{
+    list-style:none;margin:0;padding:.65rem 0;
+    display:flex;gap:.25rem;flex-wrap:wrap;
+  }
+  nav.site-nav a{
+    font-family:var(--mono);
+    font-size:.75rem;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--ink-dim);
+    text-decoration:none;
+    padding:.35rem .6rem;
+    border:1px solid transparent;
+    transition:color .12s, border-color .12s, background .12s;
+  }
+  nav.site-nav a:hover,
+  nav.site-nav a:focus{
+    color:var(--amber);
+    border-color:var(--amber-dim);
+    background:#161811;
+    outline:none;
+  }
+  nav.site-nav a.active{color:var(--amber);border-color:var(--amber-dim)}
+
+  /* ---------- main ---------- */
+  main{max-width:860px;margin:0 auto;padding:2rem 1.25rem 4rem}
+
+  .section-label{
+    font-family:var(--mono);
+    font-size:.7rem;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--amber-dim);
+    border-bottom:1px solid var(--rule);
+    padding-bottom:.5rem;
+    margin:0 0 1.5rem;
+    display:flex;justify-content:space-between;align-items:baseline;
+  }
+  .section-label span{color:var(--ink-dim);letter-spacing:.05em;text-transform:none;font-size:.68rem}
+
+  /* ---------- post list ---------- */
+  article.post-card{
+    border:1px solid var(--rule);
+    border-left:3px solid var(--amber-dim);
+    background:var(--bg-2);
+    padding:1.25rem 1.4rem;
+    margin-bottom:1.25rem;
+    transition:border-color .15s, background .15s;
+  }
+  article.post-card:hover{border-left-color:var(--amber);background:#121410}
+
+  .post-meta{
+    font-family:var(--mono);
+    font-size:.68rem;
+    letter-spacing:.06em;
+    color:var(--ink-dim);
+    text-transform:uppercase;
+    display:flex;gap:.75rem;flex-wrap:wrap;
+    margin-bottom:.5rem;
+  }
+  .post-meta .tag{color:var(--amber-dim)}
+  .post-meta .tag::before{content:"["}
+  .post-meta .tag::after{content:"]"}
+
+  article.post-card h2{
+    margin:.2rem 0 .5rem;
+    font-size:1.35rem;
+    line-height:1.25;
+    font-weight:600;
+  }
+  article.post-card h2 a{
+    color:var(--ink);text-decoration:none;
+    border-bottom:1px solid transparent;
+    transition:color .12s,border-color .12s;
+  }
+  article.post-card h2 a:hover{color:var(--amber);border-bottom-color:var(--amber-dim)}
+
+  .excerpt{margin:0 0 .9rem;color:var(--ink);opacity:.86;font-size:1rem}
+
+  .readmore{
+    font-family:var(--mono);
+    font-size:.72rem;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--amber);
+    text-decoration:none;
+    border-bottom:1px solid var(--amber-dim);
+  }
+  .readmore:hover{border-bottom-color:var(--amber)}
+
+  /* ---------- single post ---------- */
+  .post-head{
+    border-bottom:1px solid var(--rule);
+    padding-bottom:1.25rem;
+    margin-bottom:1.75rem;
+  }
+  .post-head h1{
+    font-size:clamp(1.6rem,4.5vw,2.2rem);
+    line-height:1.2;
+    margin:.4rem 0 .8rem;
+    font-weight:600;
+  }
+  .post-body{font-size:1.05rem}
+  .post-body p{margin:0 0 1.15rem}
+  .post-body h2{
+    font-family:var(--mono);
+    font-size:1rem;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--amber);
+    margin:2rem 0 .75rem;
+    padding-bottom:.35rem;
+    border-bottom:1px solid var(--rule);
+  }
+  .post-body blockquote{
+    margin:1.25rem 0;
+    padding:.5rem 0 .5rem 1.1rem;
+    border-left:2px solid var(--red);
+    color:var(--ink-dim);
+    font-style:italic;
+  }
+  .post-body ul{margin:0 0 1.15rem;padding-left:1.25rem}
+  .post-body li{margin-bottom:.4rem}
+  .post-body a{color:var(--amber);text-decoration-color:var(--amber-dim)}
+
+  /* verdict box */
+  .verdict{
+    border:1px solid var(--amber-dim);
+    background:#141109;
+    padding:1rem 1.25rem;
+    margin:1.75rem 0;
+    font-family:var(--mono);
+    font-size:.82rem;
+  }
+  .verdict .label{
+    color:var(--amber);
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    font-size:.68rem;
+    display:block;
+    margin-bottom:.4rem;
+  }
+  .verdict .score{
+    font-size:1.1rem;
+    color:var(--ink);
+  }
+
+  /* ---------- comments ---------- */
+  .comments{
+    margin-top:3rem;
+    padding-top:1.5rem;
+    border-top:1px solid var(--rule);
+  }
+  .comments .placeholder{
+    border:1px dashed var(--rule);
+    padding:1.25rem;
+    font-family:var(--mono);
+    font-size:.75rem;
+    color:var(--ink-dim);
+    line-height:1.7;
+  }
+  .comments .placeholder code{color:var(--amber-dim)}
+
+  /* ---------- about / archive ---------- */
+  .about-box{
+    border:1px solid var(--rule);
+    background:var(--bg-2);
+    padding:1.5rem 1.6rem;
+  }
+  .about-box p{font-size:1.02rem}
+
+  /* ---------- footer ---------- */
+  footer.site{
+    border-top:1px solid var(--rule);
+    padding:2rem 1.25rem 3rem;
+    font-family:var(--mono);
+    font-size:.7rem;
+    color:var(--ink-dim);
+    letter-spacing:.04em;
+  }
+  footer.site .wrap{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+  footer.site a{color:var(--amber-dim);text-decoration:none}
+  footer.site a:hover{color:var(--amber)}
+
+  /* ---------- views ---------- */
+  .view{display:none}
+  .view.active{display:block}
+
+  /* ---------- mobile ---------- */
+  @media (max-width:640px){
+    .masthead{padding:1.75rem 0 1rem}
+    nav.site-nav ul{gap:.15rem}
+    nav.site-nav a{font-size:.68rem;padding:.3rem .45rem}
+    .post-body{font-size:1rem}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    .blink::after{animation:none;content:"_"}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ BOOT SCREEN ============ -->
+<div id="boot" tabindex="0" role="button" aria-label="Skip boot sequence">
+<pre class="b-dim">────────────────────────────────────────────</pre>
+<pre class="b-dim">  DEADCHANNEL NODE  //  UNLISTED  //  v0.4.1</pre>
+<pre class="b-dim">────────────────────────────────────────────</pre>
+<pre> </pre>
+<pre class="b-dim">> mounting /dev/signal .................. [ OK ]</pre>
+<pre class="b-dim">> recovering transmission log ........... [ OK ]</pre>
+<pre class="b-dim">> verifying nobody is watching .......... [ <span class="b-red">WARN</span> ]</pre>
+<pre class="b-dim">> loading archive of things that scare me [ OK ]</pre>
+<pre> </pre>
+<pre>  <span class="b-red">!  SIGNAL IS NOT SAFE  !</span></pre>
+<pre> </pre>
+<pre class="blink">establishing connection</pre>
+<pre class="skip">click anywhere to skip</pre>
+</div>
+
+<!-- ============ HEADER ============ -->
+<header class="site">
+  <div class="wrap masthead">
+    <h1>Rookie's <span class="dead">Dead</span> Channel</h1>
+    <p class="tagline">
+      movies. games. things that shouldn't be playing at this hour.
+      <span class="warn">you shouldn't be reading this.</span>
+    </p>
+  </div>
+</header>
+
+<nav class="site-nav" aria-label="Main">
+  <div class="wrap">
+    <ul>
+      <li><a href="#" data-nav="home" class="active">Transmissions</a></li>
+      <li><a href="#" data-nav="archive">Archive</a></li>
+      <li><a href="#" data-nav="about">About</a></li>
+      <li><a href="#" data-nav="post">Sample Post</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main>
+
+<!-- ============ HOME ============ -->
+<section id="view-home" class="view active">
+  <h2 class="section-label">Latest Transmissions <span>most recent first</span></h2>
+
+  <article class="post-card">
+    <div class="post-meta">
+      <span>2026.12.27</span>
+      <span class="tag">games</span>
+      <span class="tag">first post</span>
+    </div>
+    <h2><a href="#" data-nav="post">I finally played Outlast and I think my neighbors heard me</a></h2>
+    <p class="excerpt">
+      No weapons, no way to fight back, just a camcorder and the growing suspicion that I
+      should have turned the lights on. Twelve years late to this party and it still
+      worked on me.
+    </p>
+    <a class="readmore" href="#" data-nav="post">read the transmission →</a>
+  </article>
+
+  <article class="post-card">
+    <div class="post-meta">
+      <span>2026.12.21</span>
+      <span class="tag">movies</span>
+      <span class="tag">found footage</span>
+    </div>
+    <h2><a href="#" data-nav="post">Found footage is better on a tv that's slightly broken</a></h2>
+    <p class="excerpt">
+      Been rewatching the classics on an old set with a dying backlight. Turns out
+      degrading the picture actually helps horror instead of hurting it — and I have a
+      theory about why.
+    </p>
+    <a class="readmore" href="#" data-nav="post">read the transmission →</a>
+  </article>
+
+  <article class="post-card">
+    <div class="post-meta">
+      <span>2026.12.15</span>
+      <span class="tag">movies</span>
+      <span class="tag">essay</span>
+    </div>
+    <h2><a href="#" data-nav="post">Slasher villains are bad at their jobs and that's the point</a></h2>
+    <p class="excerpt">
+      Everyone in these movies does everything wrong and the killer still misses. Less a
+      criticism than a confession — the genre runs on incompetence, and that's funnier
+      and more human than it gets credit for.
+    </p>
+    <a class="readmore" href="#" data-nav="post">read the transmission →</a>
+  </article>
+</section>
+
+<!-- ============ ARCHIVE ============ -->
+<section id="view-archive" class="view">
+  <h2 class="section-label">Archive <span>everything, by date</span></h2>
+  <div class="about-box">
+    <p style="font-family:var(--mono);font-size:.8rem;color:var(--ink-dim);margin-top:0">
+      Posts will be listed here newest-first, with category filters for
+      <em>movies</em>, <em>games</em>, and <em>essays</em>. This view becomes a
+      generated index once the site is split into real files.
+    </p>
+    <ol style="font-family:var(--mono);font-size:.85rem;line-height:2;padding-left:1.2rem;color:var(--ink)">
+      <li>2026.12.27 — I finally played Outlast and I think my neighbors heard me</li>
+      <li>2026.12.21 — Found footage is better on a tv that's slightly broken</li>
+      <li>2026.12.15 — Slasher villains are bad at their jobs and that's the point</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ ABOUT ============ -->
+<section id="view-about" class="view">
+  <h2 class="section-label">About <span>who is writing this</span></h2>
+  <div class="about-box">
+    <p>
+      I'm Rookie. That's the only name you're getting.
+    </p>
+    <p>
+      I'm not a critic. Nobody pays me to have an opinion about horror, and nobody
+      asked me to start a blog. I just like movies and games that make a person
+      uncomfortable in a controlled way, and I got tired of writing long paragraphs
+      about them in group chats.
+    </p>
+    <p>
+      So this is a channel. It's mostly me working through things: what scared me,
+      what didn't, what I thought was silly, what I'll be thinking about at 3am
+      anyway. If a movie is bad I'll say it's bad. If it's good and I couldn't
+      explain why, I'll say that too.
+    </p>
+    <p>
+      Expect movies, expect games, expect the occasional digression about old
+      hardware, bad lighting, and the exact feeling of a hallway you can save at
+      but can't fight in.
+    </p>
+    <blockquote style="border-left:2px solid var(--red);margin:1.2rem 0;padding-left:1.1rem;color:var(--ink-dim);font-style:italic">
+      I'm not trying to be the last word on anything. I'm trying to be the first
+      one that tells you what it actually felt like.
+    </blockquote>
+  </div>
+</section>
+
+<!-- ============ SAMPLE POST ============ -->
+<section id="view-post" class="view">
+  <div class="post-head">
+    <div class="post-meta">
+      <span>2026.12.27</span>
+      <span class="tag">games</span>
+      <span class="tag">first post</span>
+    </div>
+    <h1>I finally played Outlast and I think my neighbors heard me</h1>
+  </div>
+
+  <div class="post-body">
+    <p>
+      I'm twelve years late to this and I don't care. Outlast came out in 2013, I've
+      known about it since roughly then, and I only just finished it. Part of that
+      was the usual thing where a game sits in the backlog until the worst possible
+      moment. Part of it was that I knew what the game does and I wasn't ready.
+    </p>
+
+    <p>
+      If you've been living under a rock: you're a journalist in an abandoned asylum,
+      you have a camcorder, and you cannot fight. That's it. That's the whole design.
+      Everything the game does well comes from that one decision — no weapons, no
+      dodge that feels good, no way to fix a mistake except by not making it.
+    </p>
+
+    <h2>What actually got me</h2>
+
+    <p>
+      Not the jump scares. Those landed, sure, but I've been conditioned to expect a
+      face lunging out of a dark hallway and honestly most of them were telegraphed.
+      What got me was the errands. The game is structured as a list of terrible
+      chores — find the key, find the fuse, go back to the room you just left —
+      and every single one of those chores requires walking somewhere you
+      already know is a bad idea.
+    </p>
+
+    <p>
+      That's the trick. It's not that the monster is scary it's that the game makes
+      you the one who keeps choosing to go back. I caught myself negotiating out loud
+      with an empty room. "Okay. Okay. I'll just go look in the basement."
+    </p>
+
+    <blockquote>
+      A horror game that lets you fight is a game where you can win. A horror game
+      that doesn't is a game where you can only survive, and the difference in
+      your chest is enormous.
+    </blockquote>
+
+    <h2>Where it loses me</h2>
+
+    <p>
+      The battery mechanic. Camcorder night-vision drains batteries, batteries are
+      scattered around, and the game does this thing where it wants you to feel
+      helpless but also hands you a consumable that fixes the specific thing you're
+      helpless about. It's not a dealbreaker. It just meant that some of my scariest
+      moments were instantly answered with a little icon going back to green, which
+      is a weird thing for a horror game to do.
+    </p>
+
+    <p>
+      Also, and this is purely a me problem, the sheer number of locked doors in one
+      building started to feel less like tension and more like admin. There are
+      only so many times I can try a handle and get a click before I start
+      thinking about my evening instead of the asylum.
+    </p>
+
+    <h2>Verdict</h2>
+
+    <p>
+      It works. Twelve years on, it still works. It's ugly in places, the pacing
+      sags in the middle, and I spent the last third playing with the volume down,
+      which is fine because the last third is mostly running. But the core idea —
+      that the scariest thing you can be given is something to do and no way to do
+      it well — is the reason the game is still being talked about.
+    </p>
+
+    <div class="verdict">
+      <span class="label">Rookie's take</span>
+      <span class="score">Worth your night. Play it with the lights off and maybe don't tell your neighbors.</span>
+    </div>
+  </div>
+
+  <section class="comments">
+    <h2 class="section-label">Transmissions Received <span>comments</span></h2>
+    <div class="placeholder">
+      &lt;!-- GISCUS EMBED GOES HERE --&gt;<br>
+      Comments are powered by <code>Giscus</code>, which stores them as GitHub
+      Discussions. Drop the embed script in this spot and it'll render. Readers
+      will need a GitHub account to post — that's the price of free.
+    </div>
+  </section>
+</section>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span>Rookie's Dead Channel — all words are mine, all opinions are unpaid</span>
+    <span><a href="#" data-nav="about">about</a> · <a href="https://giscus.app" target="_blank" rel="noopener">comments via giscus</a></span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  // ---- boot sequence ----
+  var boot = document.getElementById('boot');
+  var killed = false;
+
+  function dismiss(){
+    if(killed) return;
+    killed = true;
+    boot.classList.add('done');
+    try{ sessionStorage.setItem('rdc_booted','1'); }catch(e){}
+  }
+
+  var alreadyBooted = false;
+  try{ alreadyBooted = sessionStorage.getItem('rdc_booted') === '1'; }catch(e){}
+  if(alreadyBooted){
+    boot.classList.add('done');
+  }else{
+    var timer = setTimeout(dismiss, 3600);
+    boot.addEventListener('click', function(){ clearTimeout(timer); dismiss(); });
+    boot.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' || e.key === ' ' || e.key === 'Escape'){
+        clearTimeout(timer); dismiss();
+      }
+    });
+  }
+
+  // ---- view switching (mockup only — becomes real pages later) ----
+  var views = {
+    home: document.getElementById('view-home'),
+    archive: document.getElementById('view-archive'),
+    about: document.getElementById('view-about'),
+    post: document.getElementById('view-post')
+  };
+  var links = document.querySelectorAll('[data-nav]');
+  var navLinks = document.querySelectorAll('nav a[data-nav]');
+
+  function show(name){
+    for(var k in views){ views[k].classList.remove('active'); }
+    if(views[name]) views[name].classList.add('active');
+    for(var i=0;i<navLinks.length;i++){
+      navLinks[i].classList.toggle('active', navLinks[i].dataset.nav === name);
+    }
+    window.scrollTo({top:0, behavior:'instant'});
+  }
+
+  for(var i=0;i<links.length;i++){
+    links[i].addEventListener('click', function(e){
+      e.preventDefault();
+      show(this.dataset.nav);
+    });
+  }
+})();
+</script>
+</body>
+</html>
